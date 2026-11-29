@@ -29,6 +29,7 @@
     <a class="nav-item" data-page="decisions">NOTES</a>
     <a class="nav-item" data-page="timeline">TIMELINE</a>
     <a class="nav-item" data-page="photos">PHOTOS</a>
+    <a class="nav-item" data-page="chat">CHAT</a>
   </div>
   <div class="sidebar-footer">三井綱町倶楽部</div>
 </nav>
@@ -209,6 +210,31 @@
     </div>
 
     <div id="photo-grid" class="photo-grid"></div>
+  </section>
+
+  <!-- ── CHAT ── -->
+  <section id="chat" class="section">
+    <div class="section-header">
+      <div class="section-title">アシスタント</div>
+    </div>
+
+    <div id="chat-setup" class="chat-setup">
+      <p class="chat-setup-desc">ノートの内容を参照してウェディング準備の質問に答えます。<br>Anthropic の Claude API キーを入力してください。</p>
+      <div class="chat-key-row">
+        <input id="chat-api-key" type="password" class="form-input" placeholder="sk-ant-...">
+        <button id="chat-save-key" class="btn btn-gold">保存</button>
+      </div>
+      <p class="chat-setup-hint">APIキーは <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a> から取得できます。このデバイスのみに保存されます。</p>
+    </div>
+
+    <div id="chat-container" class="chat-container" style="display:none">
+      <div id="chat-messages" class="chat-messages"></div>
+      <div class="chat-input-row">
+        <input id="chat-input" class="form-input" type="text" placeholder="例：生演奏の料金は？ / 試食会はいつ？">
+        <button id="chat-send" class="btn btn-gold">送信</button>
+      </div>
+      <button id="chat-reset-key" class="btn btn-ghost btn-sm" style="margin-top:10px;opacity:0.5">APIキーを変更</button>
+    </div>
   </section>
 
 </main>

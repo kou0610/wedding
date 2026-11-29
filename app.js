@@ -697,6 +697,7 @@ const CHAT_MODELS     = [
 ];
 let chatHistory   = [];
 let _msgId        = 0;
+let _chatSending  = false;
 
 function loadChat() {
   const hasKey = !!localStorage.getItem(CHAT_KEY_LS);
@@ -755,13 +756,16 @@ ${lines.join('\n\n---\n\n') || '（ノートはまだありません）'}
 }
 
 async function sendChatMessage() {
+  if (_chatSending) return;
   const input  = document.getElementById('chat-input');
   const msg    = (input?.value || '').trim();
   if (!msg) return;
-  if (input) input.value = '';   // 先に消す
+
+  _chatSending = true;
+  if (input) { input.value = ''; input.disabled = true; }
 
   const apiKey = localStorage.getItem(CHAT_KEY_LS);
-  if (!apiKey) { loadChat(); return; }
+  if (!apiKey) { _chatSending = false; if (input) input.disabled = false; loadChat(); return; }
 
   appendUserMsg(msg);
   chatHistory.push({ role: 'user', content: msg });
@@ -771,27 +775,30 @@ async function sendChatMessage() {
   const lid = appendAssistantMsg(null, true);
 
   try {
+    const model = localStorage.getItem(CHAT_MODEL_LS) || CHAT_MODELS[0];
+    const payload = JSON.stringify({
+      model,
+      max_tokens: 1024,
+      system: buildChatPrompt(),
+      messages: chatHistory.slice(-10),
+    });
     const res = await fetch(CHAT_PROXY_URL, {
       method: 'POST',
       headers: {
         'X-Api-Key': apiKey,
         'content-type': 'application/json',
       },
-      body: JSON.stringify({
-        model: localStorage.getItem(CHAT_MODEL_LS) || CHAT_MODELS[0],
-        max_tokens: 1024,
-        system: buildChatPrompt(),
-        messages: chatHistory.slice(-10),
-      }),
+      body: payload,
     });
 
     const rawText = await res.text();
     let data;
     try { data = JSON.parse(rawText); } catch {
-      throw new Error(`JSONパース失敗: ${rawText.slice(0, 200)}`);
+      throw new Error(`JSONパース失敗 (HTTP ${res.status}): ${rawText.slice(0, 200)}`);
     }
     if (!res.ok || data.type === 'error') {
-      throw new Error(data.error?.message || `HTTP ${res.status}: ${rawText.slice(0, 200)}`);
+      const errMsg = data.error?.message || rawText.slice(0, 200);
+      throw new Error(`HTTP ${res.status} / ${data.error?.type || 'error'}: ${errMsg}`);
     }
     const reply = data.content?.[0]?.text;
     if (!reply) throw new Error(`応答にテキストなし: ${rawText.slice(0, 300)}`);
@@ -803,7 +810,10 @@ async function sendChatMessage() {
     chatHistory.pop();
   }
 
+  _chatSending = false;
   if (btn) btn.disabled = false;
+  if (input) input.disabled = false;
+  input?.focus();
 }
 
 function appendUserMsg(text) {

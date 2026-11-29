@@ -1,4 +1,4 @@
-const VERSION = 'v20261129e';
+const VERSION = 'v20261129j';
 const CACHE = `wedding-${VERSION}`;
 
 self.addEventListener('install', e => {

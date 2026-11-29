@@ -694,6 +694,9 @@ const CHAT_MODELS     = [
   'claude-3-haiku-20240307',
   'claude-3-sonnet-20240229',
   'claude-3-opus-20240229',
+  'claude-2.1',
+  'claude-2.0',
+  'claude-instant-1-2',
 ];
 let chatHistory   = [];
 let _msgId        = 0;
@@ -798,6 +801,12 @@ async function sendChatMessage() {
     }
     if (!res.ok || data.type === 'error') {
       const errMsg = data.error?.message || rawText.slice(0, 200);
+      if (res.status === 404) {
+        throw new Error(`このモデルはお使いのAPIキーでは利用できません。\n画面下のドロップダウンで「claude-2.1」または「claude-instant-1-2」に切り替えて再送信してください。\n（詳細: ${errMsg}）`);
+      }
+      if (res.status === 401) {
+        throw new Error(`APIキーが無効です。画面下の「APIキーを変更」から再入力してください。`);
+      }
       throw new Error(`HTTP ${res.status} / ${data.error?.type || 'error'}: ${errMsg}`);
     }
     const reply = data.content?.[0]?.text;

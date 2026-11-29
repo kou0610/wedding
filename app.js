@@ -686,7 +686,7 @@ function emptyState(icon, text) {
 //  CHAT
 // ─────────────────────────────────────
 const CHAT_KEY_LS    = 'wedding_claude_key';
-const CHAT_MODEL     = 'claude-haiku-5-5';
+const CHAT_MODEL     = 'claude-3-5-haiku-20241022';
 const CHAT_PROXY_URL = 'https://wedding-claude.bestiee.workers.dev';
 let chatHistory   = [];
 let _msgId        = 0;
@@ -777,7 +777,9 @@ async function sendChatMessage() {
     }
 
     const data  = await res.json();
-    const reply = data.content?.[0]?.text || '（返答を取得できませんでした）';
+    if (data.type === 'error') throw new Error(data.error?.message || JSON.stringify(data.error));
+    const reply = data.content?.[0]?.text;
+    if (!reply) throw new Error(`予期しない応答形式: ${JSON.stringify(data).slice(0,200)}`);
     updateMsg(lid, reply);
     chatHistory.push({ role: 'assistant', content: reply });
 

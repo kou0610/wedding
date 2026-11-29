@@ -230,24 +230,14 @@
   <!-- ── CHAT ── -->
   <section id="chat" class="section">
     <div class="section-header">
-      <div class="section-title">アシスタント</div>
+      <div class="section-title">ノート検索</div>
     </div>
-
-    <div id="chat-setup" class="chat-setup" style="display:none"></div>
 
     <div id="chat-container" class="chat-container">
       <div id="chat-messages" class="chat-messages"></div>
       <div class="chat-input-row">
-        <input id="chat-input" class="form-input" type="text" placeholder="例：生演奏の料金は？ / 試食会はいつ？">
-        <button id="chat-send" class="btn btn-gold">送信</button>
-      </div>
-      <div style="display:flex;gap:8px;margin-top:10px;align-items:center">
-        <select id="chat-model-active" class="filter-select" style="font-size:12px;opacity:0.6">
-          <option value="claude-3-5-sonnet-20241022">claude-3-5-sonnet</option>
-          <option value="claude-3-5-haiku-20241022">claude-3-5-haiku</option>
-          <option value="claude-3-haiku-20240307">claude-3-haiku</option>
-          <option value="claude-3-opus-20240229">claude-3-opus</option>
-        </select>
+        <input id="chat-input" class="form-input" type="text" placeholder="例：生演奏 / 料金 / 試食会 / ドレス">
+        <button id="chat-send" class="btn btn-gold">検索</button>
       </div>
     </div>
   </section>
@@ -265,7 +255,7 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
-<script src="app.js?v=20261129j"></script>
+<script src="app.js?v=20261129k"></script>
 <script src="firebase-config.js?v=20261129"></script>
 </body>
 </html>

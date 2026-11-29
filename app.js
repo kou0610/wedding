@@ -703,19 +703,16 @@ let _msgId        = 0;
 let _chatSending  = false;
 
 function loadChat() {
-  const hasKey = !!localStorage.getItem(CHAT_KEY_LS);
-  const setup  = document.getElementById('chat-setup');
-  const cont   = document.getElementById('chat-container');
+  const setup = document.getElementById('chat-setup');
+  const cont  = document.getElementById('chat-container');
   if (!setup || !cont) return;
-  setup.style.display = hasKey ? 'none' : 'block';
-  cont.style.display  = hasKey ? 'flex'  : 'none';
+  setup.style.display = 'none';
+  cont.style.display  = 'flex';
   // 保存済みモデルをセレクターに反映
   const savedModel = localStorage.getItem(CHAT_MODEL_LS) || CHAT_MODELS[0];
-  ['chat-model-select', 'chat-model-active'].forEach(id => {
-    const sel = document.getElementById(id);
-    if (sel) sel.value = savedModel;
-  });
-  if (hasKey && !chatHistory.length) {
+  const sel = document.getElementById('chat-model-active');
+  if (sel) sel.value = savedModel;
+  if (!chatHistory.length) {
     appendSysMsg('こんにちは！ウェディング準備についてなんでも聞いてください 🌸');
   }
 }
@@ -767,9 +764,6 @@ async function sendChatMessage() {
   _chatSending = true;
   if (input) { input.value = ''; input.disabled = true; }
 
-  const apiKey = localStorage.getItem(CHAT_KEY_LS);
-  if (!apiKey) { _chatSending = false; if (input) input.disabled = false; loadChat(); return; }
-
   appendUserMsg(msg);
   chatHistory.push({ role: 'user', content: msg });
 
@@ -787,10 +781,7 @@ async function sendChatMessage() {
     });
     const res = await fetch(CHAT_PROXY_URL, {
       method: 'POST',
-      headers: {
-        'X-Api-Key': apiKey,
-        'content-type': 'application/json',
-      },
+      headers: { 'content-type': 'application/json' },
       body: payload,
     });
 

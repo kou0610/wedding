@@ -398,11 +398,21 @@ function renderDecisions() {
   const container = document.getElementById('decisions-grid');
   if (!container) return;
 
-  const items = Object.entries(decisions)
+  const q = (document.getElementById('dec-search')?.value || '').toLowerCase().trim();
+  const keywords = q ? q.split(/\s+/).filter(Boolean) : [];
+
+  let items = Object.entries(decisions)
     .sort(([, a], [, b]) => (b.createdAt || 0) - (a.createdAt || 0));
 
+  if (keywords.length) {
+    items = items.filter(([, d]) => {
+      const text = `${d.title || ''} ${d.content || d.body || ''} ${d.category || d.tag || ''}`.toLowerCase();
+      return keywords.every(k => text.includes(k));
+    });
+  }
+
   if (!items.length) {
-    container.innerHTML = emptyState('📋', 'まだノートはありません');
+    container.innerHTML = emptyState('📋', keywords.length ? `「${q}」に一致するノートはありません` : 'まだノートはありません');
     return;
   }
 
@@ -682,128 +692,7 @@ function emptyState(icon, text) {
   return `<div class="empty-state"><div class="empty-icon">${icon}</div><div class="empty-text">${text}</div></div>`;
 }
 
-// ─────────────────────────────────────
-//  CHAT
-// ─────────────────────────────────────
-let _msgId       = 0;
-let _chatSending = false;
-let _chatInited  = false;
-
-function loadChat() {
-  const cont = document.getElementById('chat-container');
-  if (!cont) return;
-  cont.style.display = 'flex';
-  if (!_chatInited) {
-    _chatInited = true;
-    appendSysMsg('こんにちは！ウェディング準備についてなんでも聞いてください 🌸\nノートに登録された情報をもとにお答えします。');
-  }
-}
-
-function searchNotes(query) {
-  const q = query.toLowerCase().replace(/[？?！!。、・\s]+/g, ' ').trim();
-  const keywords = q.split(' ').filter(k => k.length >= 1);
-  if (!keywords.length) return [];
-
-  return Object.values(decisions).map(d => {
-    const title = (d.title || '').toLowerCase();
-    const body  = (d.content || d.body || '').toLowerCase();
-    const tag   = (d.category || d.tag || '').toLowerCase();
-    const all   = `${title} ${body} ${tag}`;
-    const score = keywords.reduce((acc, k) => acc + (all.includes(k) ? (title.includes(k) ? 2 : 1) : 0), 0);
-    return { title: d.title, body: d.content || d.body || '', tag: d.category || d.tag || '', score };
-  }).filter(d => d.score > 0).sort((a, b) => b.score - a.score);
-}
-
-function buildReply(query, matches) {
-  if (!matches.length) {
-    return `「${query}」に関する情報はノートに見当たりませんでした。\nノートタブから情報を追加してください。`;
-  }
-  const top = matches.slice(0, 3);
-  return top.map(d => {
-    const body = d.body.trim();
-    const preview = body.length > 400 ? body.slice(0, 400) + '…' : body;
-    return `【${d.title}】${d.tag ? `（${d.tag}）` : ''}\n${preview || '（詳細なし）'}`;
-  }).join('\n\n────────\n\n');
-}
-
-function sendChatMessage() {
-  if (_chatSending) return;
-  const input = document.getElementById('chat-input');
-  const msg   = (input?.value || '').trim();
-  if (!msg) return;
-
-  _chatSending = true;
-  if (input) { input.value = ''; input.disabled = true; }
-
-  appendUserMsg(msg);
-
-  const btn = document.getElementById('chat-send');
-  if (btn) btn.disabled = true;
-  const lid = appendAssistantMsg(null, true);
-
-  setTimeout(() => {
-    const matches = searchNotes(msg);
-    const reply   = buildReply(msg, matches);
-    updateMsg(lid, reply);
-    _chatSending = false;
-    if (btn) btn.disabled = false;
-    if (input) { input.disabled = false; input.focus(); }
-  }, 200);
-}
-
-function appendUserMsg(text) {
-  const id   = `cm-${++_msgId}`;
-  const wrap = document.getElementById('chat-messages');
-  if (!wrap) return id;
-  wrap.insertAdjacentHTML('beforeend',
-    `<div id="${id}" class="chat-msg chat-msg-user">
-       <div class="chat-bubble chat-bubble-user">${esc(text).replace(/\n/g,'<br>')}</div>
-     </div>`);
-  wrap.scrollTop = wrap.scrollHeight;
-  return id;
-}
-
-function appendAssistantMsg(text, loading = false) {
-  const id   = `cm-${++_msgId}`;
-  const wrap = document.getElementById('chat-messages');
-  if (!wrap) return id;
-  const inner = loading
-    ? `<span class="chat-dots"><span>·</span><span>·</span><span>·</span></span>`
-    : esc(text || '').replace(/\n/g, '<br>');
-  wrap.insertAdjacentHTML('beforeend',
-    `<div id="${id}" class="chat-msg chat-msg-assistant">
-       <div class="chat-bubble chat-bubble-assistant ${loading ? 'chat-loading' : ''}">${inner}</div>
-     </div>`);
-  wrap.scrollTop = wrap.scrollHeight;
-  return id;
-}
-
-function appendSysMsg(text) {
-  const wrap = document.getElementById('chat-messages');
-  if (!wrap) return;
-  wrap.insertAdjacentHTML('beforeend',
-    `<div class="chat-msg chat-msg-system">
-       <div class="chat-system-text">${esc(text)}</div>
-     </div>`);
-  wrap.scrollTop = wrap.scrollHeight;
-}
-
-function updateMsg(id, text) {
-  const el = document.getElementById(id);
-  if (!el) return;
-  const bubble = el.querySelector('.chat-bubble');
-  if (bubble) {
-    bubble.classList.remove('chat-loading');
-    bubble.innerHTML = esc(text).replace(/\n/g, '<br>');
-  }
-  const wrap = document.getElementById('chat-messages');
-  if (wrap) wrap.scrollTop = wrap.scrollHeight;
-}
-
-on('chat-send', 'click', e => { e.preventDefault(); sendChatMessage(); });
-on('chat-input', 'keydown', e => {
-  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChatMessage(); }
-});
+on('dec-search', 'input', renderDecisions);
 
 // ─────────────────────────────────────
 //  INIT
@@ -811,12 +700,3 @@ on('chat-input', 'keydown', e => {
 document.addEventListener('DOMContentLoaded', () => {
   navigate(location.hash.replace('#', '') || 'home');
 });
-
-// chatタブに切り替えたときに初期化
-(function () {
-  const orig = navigate;
-  window.navigate = function (page) {
-    orig(page);
-    if (page === 'chat') loadChat();
-  };
-})();

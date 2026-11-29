@@ -743,12 +743,13 @@ ${lines.join('\n\n---\n\n') || '（ノートはまだありません）'}
 
 async function sendChatMessage() {
   const input  = document.getElementById('chat-input');
-  const msg    = input?.value.trim();
+  const msg    = (input?.value || '').trim();
   if (!msg) return;
+  if (input) input.value = '';   // 先に消す
+
   const apiKey = localStorage.getItem(CHAT_KEY_LS);
   if (!apiKey) { loadChat(); return; }
 
-  input.value = '';
   appendUserMsg(msg);
   chatHistory.push({ role: 'user', content: msg });
 
@@ -841,7 +842,7 @@ function updateMsg(id, text) {
   if (wrap) wrap.scrollTop = wrap.scrollHeight;
 }
 
-on('chat-send', 'click', sendChatMessage);
+on('chat-send', 'click', e => { e.preventDefault(); sendChatMessage(); });
 on('chat-input', 'keydown', e => {
   if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChatMessage(); }
 });

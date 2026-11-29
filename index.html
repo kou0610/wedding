@@ -28,6 +28,7 @@
     <a class="nav-item" data-page="guests">GUESTS</a>
     <a class="nav-item" data-page="decisions">DECISIONS</a>
     <a class="nav-item" data-page="timeline">TIMELINE</a>
+    <a class="nav-item" data-page="photos">PHOTOS</a>
   </div>
   <div class="sidebar-footer">三井綱町倶楽部</div>
 </nav>
@@ -181,6 +182,33 @@
       <button id="add-tl-btn" class="btn btn-gold">＋ 追加</button>
     </div>
     <div id="timeline-wrap" class="timeline-wrap"></div>
+  </section>
+
+  <!-- ── PHOTOS ── -->
+  <section id="photos" class="section">
+    <div class="section-header">
+      <div class="section-title">写真・イメージ</div>
+    </div>
+
+    <div class="photo-upload-bar">
+      <select id="photo-cat-select" class="filter-select">
+        <option>書類</option><option>テーブル</option><option>ドレス</option>
+        <option>装花</option><option>会場</option><option>料理</option><option>その他</option>
+      </select>
+      <input id="photo-note-input" class="search-input" type="text" placeholder="メモ（任意）" style="width:200px">
+      <label class="btn btn-gold" style="cursor:pointer">
+        ＋ 写真を追加
+        <input id="photo-upload" type="file" accept="image/*" style="display:none">
+      </label>
+      <div style="flex:1"></div>
+      <select id="filter-photo-cat" class="filter-select">
+        <option value="">すべて表示</option>
+        <option>書類</option><option>テーブル</option><option>ドレス</option>
+        <option>装花</option><option>会場</option><option>料理</option><option>その他</option>
+      </select>
+    </div>
+
+    <div id="photo-grid" class="photo-grid"></div>
   </section>
 
 </main>

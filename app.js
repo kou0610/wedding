@@ -685,8 +685,9 @@ function emptyState(icon, text) {
 // ─────────────────────────────────────
 //  CHAT
 // ─────────────────────────────────────
-const CHAT_KEY_LS = 'wedding_claude_key';
-const CHAT_MODEL  = 'claude-haiku-5-5';
+const CHAT_KEY_LS    = 'wedding_claude_key';
+const CHAT_MODEL     = 'claude-haiku-5-5';
+const CHAT_PROXY_URL = 'https://wedding-claude.bestiee.workers.dev';
 let chatHistory   = [];
 let _msgId        = 0;
 
@@ -756,12 +757,10 @@ async function sendChatMessage() {
   const lid = appendAssistantMsg(null, true);
 
   try {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
+    const res = await fetch(CHAT_PROXY_URL, {
       method: 'POST',
       headers: {
-        'x-api-key': apiKey,
-        'anthropic-version': '2023-06-01',
-        'anthropic-dangerous-allow-browser': 'true',
+        'X-Api-Key': apiKey,
         'content-type': 'application/json',
       },
       body: JSON.stringify({

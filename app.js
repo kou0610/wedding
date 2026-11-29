@@ -406,20 +406,24 @@ function renderDecisions() {
     return;
   }
 
-  container.innerHTML = items.map(([id, d]) => `
+  container.innerHTML = items.map(([id, d]) => {
+    const noteContent  = d.content || d.body || '';
+    const noteCategory = d.category || d.tag || '';
+    return `
     <div class="decision-item">
       <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
         <div>
           <div class="decision-title">${esc(d.title)}</div>
-          ${d.category ? `<span class="tag tag-cat" style="margin-top:4px;display:inline-block">${esc(d.category)}</span>` : ''}
+          ${noteCategory ? `<span class="tag tag-cat" style="margin-top:4px;display:inline-block">${esc(noteCategory)}</span>` : ''}
         </div>
         <div style="display:flex;gap:4px;flex-shrink:0">
           <button class="btn btn-ghost btn-sm" onclick="openDecModal('${id}')">編集</button>
           <button class="btn btn-danger btn-sm" onclick="delDec('${id}')">削除</button>
         </div>
       </div>
-      ${d.content ? `<div class="decision-content">${esc(d.content)}</div>` : ''}
-    </div>`).join('');
+      ${noteContent ? `<div class="decision-content" style="white-space:pre-wrap">${esc(noteContent)}</div>` : ''}
+    </div>`;
+  }).join('');
 }
 
 function delDec(id) {
@@ -679,8 +683,179 @@ function emptyState(icon, text) {
 }
 
 // ─────────────────────────────────────
+//  CHAT
+// ─────────────────────────────────────
+const CHAT_KEY_LS = 'wedding_claude_key';
+const CHAT_MODEL  = 'claude-haiku-5-5';
+let chatHistory   = [];
+let _msgId        = 0;
+
+function loadChat() {
+  const hasKey = !!localStorage.getItem(CHAT_KEY_LS);
+  const setup  = document.getElementById('chat-setup');
+  const cont   = document.getElementById('chat-container');
+  if (!setup || !cont) return;
+  setup.style.display = hasKey ? 'none' : 'block';
+  cont.style.display  = hasKey ? 'flex'  : 'none';
+  if (hasKey && !chatHistory.length) {
+    appendSysMsg('こんにちは！ウェディング準備についてなんでも聞いてください 🌸');
+  }
+}
+
+on('chat-save-key', 'click', () => {
+  const key = document.getElementById('chat-api-key')?.value.trim();
+  if (!key || !key.startsWith('sk-ant-')) {
+    alert('有効なAPIキーを入力してください（sk-ant- から始まります）');
+    return;
+  }
+  try { localStorage.setItem(CHAT_KEY_LS, key); } catch (e) { alert('保存に失敗しました'); return; }
+  loadChat();
+});
+
+on('chat-reset-key', 'click', () => {
+  if (!confirm('APIキーをリセットしますか？')) return;
+  localStorage.removeItem(CHAT_KEY_LS);
+  chatHistory = [];
+  loadChat();
+});
+
+function buildChatPrompt() {
+  const lines = Object.values(decisions).map(d => {
+    const body = d.content || d.body || '';
+    const tag  = d.category || d.tag || '';
+    return `【${d.title}】${tag ? `（${tag}）` : ''}\n${body}`;
+  });
+  return `あなたは後藤弘と小澤凜のウェディング準備アシスタントです。
+挙式：2027年4月24日（土）16:30〜19:00 / 三井綱町倶楽部
+
+以下は2人がまとめた準備ノートです（全${lines.length}件）：
+
+${lines.join('\n\n---\n\n') || '（ノートはまだありません）'}
+
+---
+回答ルール：
+・ノートの情報を参照して日本語で簡潔に答えてください
+・料金を答えるときは税・サービス料の扱いにも触れてください
+・情報がノートに見つからない場合は正直に「ノートに記載がありません」と伝えてください
+・箇条書きで整理して答えると分かりやすいです`;
+}
+
+async function sendChatMessage() {
+  const input  = document.getElementById('chat-input');
+  const msg    = input?.value.trim();
+  if (!msg) return;
+  const apiKey = localStorage.getItem(CHAT_KEY_LS);
+  if (!apiKey) { loadChat(); return; }
+
+  input.value = '';
+  appendUserMsg(msg);
+  chatHistory.push({ role: 'user', content: msg });
+
+  const btn = document.getElementById('chat-send');
+  if (btn) btn.disabled = true;
+  const lid = appendAssistantMsg(null, true);
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-allow-browser': 'true',
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: CHAT_MODEL,
+        max_tokens: 1024,
+        system: buildChatPrompt(),
+        messages: chatHistory.slice(-10),
+      }),
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error?.message || `HTTP ${res.status}`);
+    }
+
+    const data  = await res.json();
+    const reply = data.content?.[0]?.text || '（返答を取得できませんでした）';
+    updateMsg(lid, reply);
+    chatHistory.push({ role: 'assistant', content: reply });
+
+  } catch (err) {
+    updateMsg(lid, `エラー: ${err.message}`);
+    chatHistory.pop();
+  }
+
+  if (btn) btn.disabled = false;
+}
+
+function appendUserMsg(text) {
+  const id   = `cm-${++_msgId}`;
+  const wrap = document.getElementById('chat-messages');
+  if (!wrap) return id;
+  wrap.insertAdjacentHTML('beforeend',
+    `<div id="${id}" class="chat-msg chat-msg-user">
+       <div class="chat-bubble chat-bubble-user">${esc(text).replace(/\n/g,'<br>')}</div>
+     </div>`);
+  wrap.scrollTop = wrap.scrollHeight;
+  return id;
+}
+
+function appendAssistantMsg(text, loading = false) {
+  const id   = `cm-${++_msgId}`;
+  const wrap = document.getElementById('chat-messages');
+  if (!wrap) return id;
+  const inner = loading
+    ? `<span class="chat-dots"><span>·</span><span>·</span><span>·</span></span>`
+    : esc(text || '').replace(/\n/g, '<br>');
+  wrap.insertAdjacentHTML('beforeend',
+    `<div id="${id}" class="chat-msg chat-msg-assistant">
+       <div class="chat-bubble chat-bubble-assistant ${loading ? 'chat-loading' : ''}">${inner}</div>
+     </div>`);
+  wrap.scrollTop = wrap.scrollHeight;
+  return id;
+}
+
+function appendSysMsg(text) {
+  const wrap = document.getElementById('chat-messages');
+  if (!wrap) return;
+  wrap.insertAdjacentHTML('beforeend',
+    `<div class="chat-msg chat-msg-system">
+       <div class="chat-system-text">${esc(text)}</div>
+     </div>`);
+  wrap.scrollTop = wrap.scrollHeight;
+}
+
+function updateMsg(id, text) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const bubble = el.querySelector('.chat-bubble');
+  if (bubble) {
+    bubble.classList.remove('chat-loading');
+    bubble.innerHTML = esc(text).replace(/\n/g, '<br>');
+  }
+  const wrap = document.getElementById('chat-messages');
+  if (wrap) wrap.scrollTop = wrap.scrollHeight;
+}
+
+on('chat-send', 'click', sendChatMessage);
+on('chat-input', 'keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChatMessage(); }
+});
+
+// ─────────────────────────────────────
 //  INIT
 // ─────────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
   navigate(location.hash.replace('#', '') || 'home');
 });
+
+// chatタブに切り替えたときに初期化
+(function () {
+  const orig = navigate;
+  window.navigate = function (page) {
+    orig(page);
+    if (page === 'chat') loadChat();
+  };
+})();

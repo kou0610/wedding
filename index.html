@@ -233,45 +233,20 @@
       <div class="section-title">アシスタント</div>
     </div>
 
-    <div id="chat-setup" class="chat-setup">
-      <p class="chat-setup-desc">ノートの内容を参照してウェディング準備の質問に答えます。<br>Anthropic の Claude API キーを入力してください。</p>
-      <div class="chat-key-row">
-        <input id="chat-api-key" type="password" class="form-input" placeholder="sk-ant-...">
-        <button id="chat-save-key" class="btn btn-gold">保存</button>
-      </div>
-      <div class="chat-key-row" style="margin-top:10px">
-        <label style="font-size:12px;opacity:0.7;white-space:nowrap">モデル：</label>
-        <select id="chat-model-select" class="filter-select" style="flex:1">
-          <option value="claude-3-5-sonnet-20241022">claude-3-5-sonnet（推奨）</option>
-          <option value="claude-3-5-haiku-20241022">claude-3-5-haiku（高速）</option>
-          <option value="claude-3-haiku-20240307">claude-3-haiku</option>
-          <option value="claude-3-sonnet-20240229">claude-3-sonnet</option>
-          <option value="claude-3-opus-20240229">claude-3-opus（高性能）</option>
-          <option value="claude-2.1">claude-2.1（旧世代）</option>
-          <option value="claude-2.0">claude-2.0（旧世代）</option>
-          <option value="claude-instant-1-2">claude-instant-1-2（旧世代）</option>
-        </select>
-      </div>
-      <p class="chat-setup-hint">APIキーは <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a> から取得できます。このデバイスのみに保存されます。</p>
-    </div>
+    <div id="chat-setup" class="chat-setup" style="display:none"></div>
 
-    <div id="chat-container" class="chat-container" style="display:none">
+    <div id="chat-container" class="chat-container">
       <div id="chat-messages" class="chat-messages"></div>
       <div class="chat-input-row">
         <input id="chat-input" class="form-input" type="text" placeholder="例：生演奏の料金は？ / 試食会はいつ？">
         <button id="chat-send" class="btn btn-gold">送信</button>
       </div>
       <div style="display:flex;gap:8px;margin-top:10px;align-items:center">
-        <button id="chat-reset-key" class="btn btn-ghost btn-sm" style="opacity:0.5">APIキーを変更</button>
-        <select id="chat-model-active" class="filter-select" style="flex:1;font-size:12px">
-          <option value="claude-3-5-sonnet-20241022">claude-3-5-sonnet（推奨）</option>
-          <option value="claude-3-5-haiku-20241022">claude-3-5-haiku（高速）</option>
+        <select id="chat-model-active" class="filter-select" style="font-size:12px;opacity:0.6">
+          <option value="claude-3-5-sonnet-20241022">claude-3-5-sonnet</option>
+          <option value="claude-3-5-haiku-20241022">claude-3-5-haiku</option>
           <option value="claude-3-haiku-20240307">claude-3-haiku</option>
-          <option value="claude-3-sonnet-20240229">claude-3-sonnet</option>
-          <option value="claude-3-opus-20240229">claude-3-opus（高性能）</option>
-          <option value="claude-2.1">claude-2.1（旧世代）</option>
-          <option value="claude-2.0">claude-2.0（旧世代）</option>
-          <option value="claude-instant-1-2">claude-instant-1-2（旧世代）</option>
+          <option value="claude-3-opus-20240229">claude-3-opus</option>
         </select>
       </div>
     </div>
@@ -290,7 +265,7 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
-<script src="app.js?v=20261129i"></script>
+<script src="app.js?v=20261129j"></script>
 <script src="firebase-config.js?v=20261129"></script>
 </body>
 </html>

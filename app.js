@@ -686,7 +686,7 @@ function emptyState(icon, text) {
 //  CHAT
 // ─────────────────────────────────────
 const CHAT_KEY_LS    = 'wedding_claude_key';
-const CHAT_MODEL     = 'claude-3-5-haiku-20241022';
+const CHAT_MODEL     = 'claude-3-haiku-20240307';
 const CHAT_PROXY_URL = 'https://wedding-claude.bestiee.workers.dev';
 let chatHistory   = [];
 let _msgId        = 0;

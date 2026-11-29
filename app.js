@@ -433,9 +433,9 @@ function delDec(id) {
 function openDecModal(id = null) {
   const d = id ? decisions[id] : null;
   showModal((id ? '編集' : '追加'), [
-    { id: 'd-title',   label: 'タイトル', type: 'text',     value: d?.title    || '' },
-    { id: 'd-content', label: '詳細',     type: 'textarea', value: d?.content  || '' },
-    { id: 'd-cat',     label: 'タグ',     type: 'select',   value: d?.category || '', opts: DEC_CATS },
+    { id: 'd-title',   label: 'タイトル', type: 'text',     value: d?.title               || '' },
+    { id: 'd-content', label: '詳細',     type: 'textarea', value: d?.content || d?.body  || '' },
+    { id: 'd-cat',     label: 'タグ',     type: 'select',   value: d?.category || d?.tag  || '', opts: DEC_CATS },
   ], () => {
     const title = document.getElementById('d-title').value.trim();
     if (!title) return;

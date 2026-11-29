@@ -398,40 +398,27 @@ function renderDecisions() {
   const container = document.getElementById('decisions-grid');
   if (!container) return;
 
-  const grouped = {};
-  DEC_CATS.forEach(c => { grouped[c] = []; });
-  Object.entries(decisions).forEach(([id, d]) => {
-    const c = d.category || 'その他';
-    if (!grouped[c]) grouped[c] = [];
-    grouped[c].push([id, d]);
-  });
+  const items = Object.entries(decisions)
+    .sort(([, a], [, b]) => (b.createdAt || 0) - (a.createdAt || 0));
 
-  if (!Object.values(decisions).length) {
-    container.innerHTML = `<div style="grid-column:span 2">${emptyState('📋', 'まだ決定事項はありません')}</div>`;
+  if (!items.length) {
+    container.innerHTML = emptyState('📋', 'まだノートはありません');
     return;
   }
 
-  container.innerHTML = DEC_CATS.map(cat => `
-    <div>
-      <div class="decision-group-title">${cat}</div>
-      ${grouped[cat].length
-        ? grouped[cat]
-            .sort(([, a], [, b]) => (b.decidedAt || '').localeCompare(a.decidedAt || ''))
-            .map(([id, d]) => `
-              <div class="decision-item">
-                <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
-                  <div class="decision-title">${esc(d.title)}</div>
-                  <div style="display:flex;gap:4px;flex-shrink:0">
-                    <button class="btn btn-ghost btn-sm" onclick="openDecModal('${id}')">編集</button>
-                    <button class="btn btn-danger btn-sm" onclick="delDec('${id}')">削除</button>
-                  </div>
-                </div>
-                ${d.content  ? `<div class="decision-content">${esc(d.content)}</div>` : ''}
-                ${d.decidedAt ? `<div class="decision-date">${fmtDate(d.decidedAt)}</div>` : ''}
-              </div>`)
-            .join('')
-        : `<div style="color:var(--muted);font-size:12px;padding:6px 0">まだありません</div>`
-      }
+  container.innerHTML = items.map(([id, d]) => `
+    <div class="decision-item">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
+        <div>
+          <div class="decision-title">${esc(d.title)}</div>
+          ${d.category ? `<span class="tag tag-cat" style="margin-top:4px;display:inline-block">${esc(d.category)}</span>` : ''}
+        </div>
+        <div style="display:flex;gap:4px;flex-shrink:0">
+          <button class="btn btn-ghost btn-sm" onclick="openDecModal('${id}')">編集</button>
+          <button class="btn btn-danger btn-sm" onclick="delDec('${id}')">削除</button>
+        </div>
+      </div>
+      ${d.content ? `<div class="decision-content">${esc(d.content)}</div>` : ''}
     </div>`).join('');
 }
 
@@ -441,19 +428,17 @@ function delDec(id) {
 
 function openDecModal(id = null) {
   const d = id ? decisions[id] : null;
-  showModal('決定事項を' + (id ? '編集' : '追加'), [
-    { id: 'd-cat',     label: 'カテゴリ', type: 'select',   value: d?.category  || '', opts: DEC_CATS },
-    { id: 'd-title',   label: 'タイトル', type: 'text',     value: d?.title     || '' },
-    { id: 'd-content', label: '内容',     type: 'textarea', value: d?.content   || '' },
-    { id: 'd-date',    label: '決定日',   type: 'date',     value: d?.decidedAt || today() },
+  showModal((id ? '編集' : '追加'), [
+    { id: 'd-title',   label: 'タイトル', type: 'text',     value: d?.title    || '' },
+    { id: 'd-content', label: '詳細',     type: 'textarea', value: d?.content  || '' },
+    { id: 'd-cat',     label: 'タグ',     type: 'select',   value: d?.category || '', opts: DEC_CATS },
   ], () => {
     const title = document.getElementById('d-title').value.trim();
     if (!title) return;
     dbSet('decisions', id || genId(), {
-      category:  document.getElementById('d-cat').value,
       title,
       content:   document.getElementById('d-content').value.trim(),
-      decidedAt: document.getElementById('d-date').value,
+      category:  document.getElementById('d-cat').value,
       createdAt: d?.createdAt || Date.now(),
     });
     closeModal();

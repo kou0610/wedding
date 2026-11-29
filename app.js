@@ -685,135 +685,70 @@ function emptyState(icon, text) {
 // ─────────────────────────────────────
 //  CHAT
 // ─────────────────────────────────────
-const CHAT_KEY_LS     = 'wedding_claude_key';
-const CHAT_MODEL_LS   = 'wedding_claude_model';
-const CHAT_PROXY_URL  = 'https://wedding-claude.bestiee.workers.dev';
-const CHAT_MODELS     = [
-  'claude-3-5-sonnet-20241022',
-  'claude-3-5-haiku-20241022',
-  'claude-3-haiku-20240307',
-  'claude-3-sonnet-20240229',
-  'claude-3-opus-20240229',
-  'claude-2.1',
-  'claude-2.0',
-  'claude-instant-1-2',
-];
-let chatHistory   = [];
-let _msgId        = 0;
-let _chatSending  = false;
+let _msgId       = 0;
+let _chatSending = false;
+let _chatInited  = false;
 
 function loadChat() {
-  const setup = document.getElementById('chat-setup');
-  const cont  = document.getElementById('chat-container');
-  if (!setup || !cont) return;
-  setup.style.display = 'none';
-  cont.style.display  = 'flex';
-  // 保存済みモデルをセレクターに反映
-  const savedModel = localStorage.getItem(CHAT_MODEL_LS) || CHAT_MODELS[0];
-  const sel = document.getElementById('chat-model-active');
-  if (sel) sel.value = savedModel;
-  if (!chatHistory.length) {
-    appendSysMsg('こんにちは！ウェディング準備についてなんでも聞いてください 🌸');
+  const cont = document.getElementById('chat-container');
+  if (!cont) return;
+  cont.style.display = 'flex';
+  if (!_chatInited) {
+    _chatInited = true;
+    appendSysMsg('こんにちは！ウェディング準備についてなんでも聞いてください 🌸\nノートに登録された情報をもとにお答えします。');
   }
 }
 
-on('chat-save-key', 'click', () => {
-  const key = document.getElementById('chat-api-key')?.value.trim();
-  if (!key || !key.startsWith('sk-ant-')) {
-    alert('有効なAPIキーを入力してください（sk-ant- から始まります）');
-    return;
-  }
-  try { localStorage.setItem(CHAT_KEY_LS, key); } catch (e) { alert('保存に失敗しました'); return; }
-  loadChat();
-});
+function searchNotes(query) {
+  const q = query.toLowerCase().replace(/[？?！!。、・\s]+/g, ' ').trim();
+  const keywords = q.split(' ').filter(k => k.length >= 1);
+  if (!keywords.length) return [];
 
-on('chat-reset-key', 'click', () => {
-  if (!confirm('APIキーをリセットしますか？')) return;
-  localStorage.removeItem(CHAT_KEY_LS);
-  chatHistory = [];
-  loadChat();
-});
-
-function buildChatPrompt() {
-  const lines = Object.values(decisions).map(d => {
-    const body = d.content || d.body || '';
-    const tag  = d.category || d.tag || '';
-    return `【${d.title}】${tag ? `（${tag}）` : ''}\n${body}`;
-  });
-  return `あなたは後藤弘と小澤凜のウェディング準備アシスタントです。
-挙式：2027年4月24日（土）16:30〜19:00 / 三井綱町倶楽部
-
-以下は2人がまとめた準備ノートです（全${lines.length}件）：
-
-${lines.join('\n\n---\n\n') || '（ノートはまだありません）'}
-
----
-回答ルール：
-・ノートの情報を参照して日本語で簡潔に答えてください
-・料金を答えるときは税・サービス料の扱いにも触れてください
-・情報がノートに見つからない場合は正直に「ノートに記載がありません」と伝えてください
-・箇条書きで整理して答えると分かりやすいです`;
+  return Object.values(decisions).map(d => {
+    const title = (d.title || '').toLowerCase();
+    const body  = (d.content || d.body || '').toLowerCase();
+    const tag   = (d.category || d.tag || '').toLowerCase();
+    const all   = `${title} ${body} ${tag}`;
+    const score = keywords.reduce((acc, k) => acc + (all.includes(k) ? (title.includes(k) ? 2 : 1) : 0), 0);
+    return { title: d.title, body: d.content || d.body || '', tag: d.category || d.tag || '', score };
+  }).filter(d => d.score > 0).sort((a, b) => b.score - a.score);
 }
 
-async function sendChatMessage() {
+function buildReply(query, matches) {
+  if (!matches.length) {
+    return `「${query}」に関する情報はノートに見当たりませんでした。\nノートタブから情報を追加してください。`;
+  }
+  const top = matches.slice(0, 3);
+  return top.map(d => {
+    const body = d.body.trim();
+    const preview = body.length > 400 ? body.slice(0, 400) + '…' : body;
+    return `【${d.title}】${d.tag ? `（${d.tag}）` : ''}\n${preview || '（詳細なし）'}`;
+  }).join('\n\n────────\n\n');
+}
+
+function sendChatMessage() {
   if (_chatSending) return;
-  const input  = document.getElementById('chat-input');
-  const msg    = (input?.value || '').trim();
+  const input = document.getElementById('chat-input');
+  const msg   = (input?.value || '').trim();
   if (!msg) return;
 
   _chatSending = true;
   if (input) { input.value = ''; input.disabled = true; }
 
   appendUserMsg(msg);
-  chatHistory.push({ role: 'user', content: msg });
 
   const btn = document.getElementById('chat-send');
   if (btn) btn.disabled = true;
   const lid = appendAssistantMsg(null, true);
 
-  try {
-    const model = localStorage.getItem(CHAT_MODEL_LS) || CHAT_MODELS[0];
-    const payload = JSON.stringify({
-      model,
-      max_tokens: 1024,
-      system: buildChatPrompt(),
-      messages: chatHistory.slice(-10),
-    });
-    const res = await fetch(CHAT_PROXY_URL, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: payload,
-    });
-
-    const rawText = await res.text();
-    let data;
-    try { data = JSON.parse(rawText); } catch {
-      throw new Error(`JSONパース失敗 (HTTP ${res.status}): ${rawText.slice(0, 200)}`);
-    }
-    if (!res.ok || data.type === 'error') {
-      const errMsg = data.error?.message || rawText.slice(0, 200);
-      if (res.status === 404) {
-        throw new Error(`このモデルはお使いのAPIキーでは利用できません。\n画面下のドロップダウンで「claude-2.1」または「claude-instant-1-2」に切り替えて再送信してください。\n（詳細: ${errMsg}）`);
-      }
-      if (res.status === 401) {
-        throw new Error(`APIキーが無効です。画面下の「APIキーを変更」から再入力してください。`);
-      }
-      throw new Error(`HTTP ${res.status} / ${data.error?.type || 'error'}: ${errMsg}`);
-    }
-    const reply = data.content?.[0]?.text;
-    if (!reply) throw new Error(`応答にテキストなし: ${rawText.slice(0, 300)}`);
+  setTimeout(() => {
+    const matches = searchNotes(msg);
+    const reply   = buildReply(msg, matches);
     updateMsg(lid, reply);
-    chatHistory.push({ role: 'assistant', content: reply });
-
-  } catch (err) {
-    updateMsg(lid, `エラー: ${err.message}`);
-    chatHistory.pop();
-  }
-
-  _chatSending = false;
-  if (btn) btn.disabled = false;
-  if (input) input.disabled = false;
-  input?.focus();
+    _chatSending = false;
+    if (btn) btn.disabled = false;
+    if (input) { input.disabled = false; input.focus(); }
+  }, 200);
 }
 
 function appendUserMsg(text) {
@@ -868,19 +803,6 @@ function updateMsg(id, text) {
 on('chat-send', 'click', e => { e.preventDefault(); sendChatMessage(); });
 on('chat-input', 'keydown', e => {
   if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChatMessage(); }
-});
-// モデル選択変更時にlocalStorageへ保存
-['chat-model-select', 'chat-model-active'].forEach(id => {
-  on(id, 'change', () => {
-    const sel = document.getElementById(id);
-    if (!sel) return;
-    try { localStorage.setItem(CHAT_MODEL_LS, sel.value); } catch {}
-    // 両方のセレクターを同期
-    ['chat-model-select', 'chat-model-active'].forEach(oid => {
-      const o = document.getElementById(oid);
-      if (o && o !== sel) o.value = sel.value;
-    });
-  });
 });
 
 // ─────────────────────────────────────

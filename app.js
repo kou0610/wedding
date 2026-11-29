@@ -771,15 +771,16 @@ async function sendChatMessage() {
       }),
     });
 
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.error?.message || `HTTP ${res.status}`);
+    const rawText = await res.text();
+    let data;
+    try { data = JSON.parse(rawText); } catch {
+      throw new Error(`JSONパース失敗: ${rawText.slice(0, 200)}`);
     }
-
-    const data  = await res.json();
-    if (data.type === 'error') throw new Error(data.error?.message || JSON.stringify(data.error));
+    if (!res.ok || data.type === 'error') {
+      throw new Error(data.error?.message || `HTTP ${res.status}: ${rawText.slice(0, 200)}`);
+    }
     const reply = data.content?.[0]?.text;
-    if (!reply) throw new Error(`予期しない応答形式: ${JSON.stringify(data).slice(0,200)}`);
+    if (!reply) throw new Error(`応答にテキストなし: ${rawText.slice(0, 300)}`);
     updateMsg(lid, reply);
     chatHistory.push({ role: 'assistant', content: reply });
 

@@ -685,9 +685,16 @@ function emptyState(icon, text) {
 // ─────────────────────────────────────
 //  CHAT
 // ─────────────────────────────────────
-const CHAT_KEY_LS    = 'wedding_claude_key';
-const CHAT_MODEL     = 'claude-3-haiku-20240307';
-const CHAT_PROXY_URL = 'https://wedding-claude.bestiee.workers.dev';
+const CHAT_KEY_LS     = 'wedding_claude_key';
+const CHAT_MODEL_LS   = 'wedding_claude_model';
+const CHAT_PROXY_URL  = 'https://wedding-claude.bestiee.workers.dev';
+const CHAT_MODELS     = [
+  'claude-3-5-sonnet-20241022',
+  'claude-3-5-haiku-20241022',
+  'claude-3-haiku-20240307',
+  'claude-3-sonnet-20240229',
+  'claude-3-opus-20240229',
+];
 let chatHistory   = [];
 let _msgId        = 0;
 
@@ -698,6 +705,12 @@ function loadChat() {
   if (!setup || !cont) return;
   setup.style.display = hasKey ? 'none' : 'block';
   cont.style.display  = hasKey ? 'flex'  : 'none';
+  // 保存済みモデルをセレクターに反映
+  const savedModel = localStorage.getItem(CHAT_MODEL_LS) || CHAT_MODELS[0];
+  ['chat-model-select', 'chat-model-active'].forEach(id => {
+    const sel = document.getElementById(id);
+    if (sel) sel.value = savedModel;
+  });
   if (hasKey && !chatHistory.length) {
     appendSysMsg('こんにちは！ウェディング準備についてなんでも聞いてください 🌸');
   }
@@ -765,7 +778,7 @@ async function sendChatMessage() {
         'content-type': 'application/json',
       },
       body: JSON.stringify({
-        model: CHAT_MODEL,
+        model: localStorage.getItem(CHAT_MODEL_LS) || CHAT_MODELS[0],
         max_tokens: 1024,
         system: buildChatPrompt(),
         messages: chatHistory.slice(-10),
@@ -845,6 +858,19 @@ function updateMsg(id, text) {
 on('chat-send', 'click', e => { e.preventDefault(); sendChatMessage(); });
 on('chat-input', 'keydown', e => {
   if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChatMessage(); }
+});
+// モデル選択変更時にlocalStorageへ保存
+['chat-model-select', 'chat-model-active'].forEach(id => {
+  on(id, 'change', () => {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    try { localStorage.setItem(CHAT_MODEL_LS, sel.value); } catch {}
+    // 両方のセレクターを同期
+    ['chat-model-select', 'chat-model-active'].forEach(oid => {
+      const o = document.getElementById(oid);
+      if (o && o !== sel) o.value = sel.value;
+    });
+  });
 });
 
 // ─────────────────────────────────────

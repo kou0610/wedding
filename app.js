@@ -527,6 +527,69 @@ function openTlModal(id = null) {
 on('add-tl-btn', 'click', () => openTlModal());
 
 // ─────────────────────────────────────
+//  PHOTOS
+// ─────────────────────────────────────
+let photos = {};
+
+function loadPhotos() {
+  dbGet('photos', data => {
+    photos = data;
+    renderPhotos();
+  });
+}
+
+function renderPhotos() {
+  const grid = document.getElementById('photo-grid');
+  if (!grid) return;
+  const fc = val('filter-photo-cat');
+  let items = Object.entries(photos);
+  if (fc) items = items.filter(([, p]) => p.category === fc);
+  items.sort(([, a], [, b]) => (b.createdAt || 0) - (a.createdAt || 0));
+
+  if (!items.length) {
+    grid.innerHTML = emptyState('🖼', '写真を追加しましょう');
+    return;
+  }
+  grid.innerHTML = items.map(([id, p]) => `
+    <div class="photo-card">
+      <img class="photo-img" src="${esc(p.url)}" alt="${esc(p.note || '')}">
+      <div class="photo-info">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="photo-cat">${esc(p.category || '')}</div>
+          <button class="btn btn-danger btn-sm" onclick="delPhoto('${id}')">削除</button>
+        </div>
+        ${p.note ? `<div class="photo-note">${esc(p.note)}</div>` : ''}
+      </div>
+    </div>`).join('');
+}
+
+function delPhoto(id) {
+  if (confirm('削除しますか？')) dbDel('photos', id);
+}
+
+on('filter-photo-cat', 'change', renderPhotos);
+
+on('photo-upload', 'change', async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const cat  = val('photo-cat-select') || 'その他';
+  const note = document.getElementById('photo-note-input')?.value || '';
+
+  if (_storage) {
+    const ref = _storage.ref(`photos/${genId()}_${file.name}`);
+    await ref.put(file);
+    const url = await ref.getDownloadURL();
+    dbSet('photos', genId(), { url, category: cat, note, createdAt: Date.now() });
+  } else {
+    const reader = new FileReader();
+    reader.onload = ev => dbSet('photos', genId(), { url: ev.target.result, category: cat, note, createdAt: Date.now() });
+    reader.readAsDataURL(file);
+  }
+  e.target.value = '';
+  if (document.getElementById('photo-note-input')) document.getElementById('photo-note-input').value = '';
+});
+
+// ─────────────────────────────────────
 //  HOME STATS
 // ─────────────────────────────────────
 function renderHomeStats() {
@@ -588,6 +651,7 @@ function loadAll() {
   loadGuests();
   loadDecisions();
   loadTimeline();
+  loadPhotos();
 }
 
 function esc(s) {

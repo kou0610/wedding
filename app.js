@@ -575,18 +575,29 @@ on('photo-upload', 'change', async (e) => {
   const note = document.getElementById('photo-note-input')?.value || '';
 
   for (const file of files) {
+    let url = null;
+
+    // Firebase Storage を試みる（失敗したら DataURL にフォールバック）
     if (_storage) {
-      const ref = _storage.ref(`photos/${genId()}_${file.name}`);
-      await ref.put(file);
-      const url = await ref.getDownloadURL();
-      dbSet('photos', genId(), { url, category: cat, note, createdAt: Date.now() });
-    } else {
-      await new Promise(resolve => {
+      try {
+        const ref = _storage.ref(`photos/${genId()}_${file.name}`);
+        await ref.put(file);
+        url = await ref.getDownloadURL();
+      } catch (err) {
+        console.warn('Storage upload failed, using DataURL:', err);
+      }
+    }
+
+    // Storage が使えない / 失敗した場合は base64 DataURL を使う
+    if (!url) {
+      url = await new Promise(resolve => {
         const reader = new FileReader();
-        reader.onload = ev => { dbSet('photos', genId(), { url: ev.target.result, category: cat, note, createdAt: Date.now() }); resolve(); };
+        reader.onload = ev => resolve(ev.target.result);
         reader.readAsDataURL(file);
       });
     }
+
+    dbSet('photos', genId(), { url, category: cat, note, createdAt: Date.now() });
   }
   e.target.value = '';
   if (document.getElementById('photo-note-input')) document.getElementById('photo-note-input').value = '';

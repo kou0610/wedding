@@ -570,20 +570,24 @@ function delPhoto(id) {
 on('filter-photo-cat', 'change', renderPhotos);
 
 on('photo-upload', 'change', async (e) => {
-  const file = e.target.files[0];
-  if (!file) return;
+  const files = Array.from(e.target.files);
+  if (!files.length) return;
   const cat  = val('photo-cat-select') || 'その他';
   const note = document.getElementById('photo-note-input')?.value || '';
 
-  if (_storage) {
-    const ref = _storage.ref(`photos/${genId()}_${file.name}`);
-    await ref.put(file);
-    const url = await ref.getDownloadURL();
-    dbSet('photos', genId(), { url, category: cat, note, createdAt: Date.now() });
-  } else {
-    const reader = new FileReader();
-    reader.onload = ev => dbSet('photos', genId(), { url: ev.target.result, category: cat, note, createdAt: Date.now() });
-    reader.readAsDataURL(file);
+  for (const file of files) {
+    if (_storage) {
+      const ref = _storage.ref(`photos/${genId()}_${file.name}`);
+      await ref.put(file);
+      const url = await ref.getDownloadURL();
+      dbSet('photos', genId(), { url, category: cat, note, createdAt: Date.now() });
+    } else {
+      await new Promise(resolve => {
+        const reader = new FileReader();
+        reader.onload = ev => { dbSet('photos', genId(), { url: ev.target.result, category: cat, note, createdAt: Date.now() }); resolve(); };
+        reader.readAsDataURL(file);
+      });
+    }
   }
   e.target.value = '';
   if (document.getElementById('photo-note-input')) document.getElementById('photo-note-input').value = '';

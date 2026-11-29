@@ -44,7 +44,6 @@
     <a class="nav-item" data-page="decisions">NOTES</a>
     <a class="nav-item" data-page="timeline">TIMELINE</a>
     <a class="nav-item" data-page="photos">PHOTOS</a>
-    <a class="nav-item" data-page="chat">CHAT</a>
   </div>
   <div class="sidebar-footer">三井綱町倶楽部</div>
 </nav>
@@ -182,7 +181,8 @@
     <div class="section-header">
       <div class="section-title">ノート</div>
     </div>
-    <div style="margin-bottom:28px">
+    <div class="toolbar">
+      <input id="dec-search" class="search-input" type="text" placeholder="キーワードで検索（例：生演奏 / 料金 / ドレス）">
       <button id="add-dec-btn" class="btn btn-gold">＋ 追加</button>
     </div>
     <div id="decisions-grid" class="decisions-grid"></div>
@@ -227,20 +227,6 @@
     <div id="photo-grid" class="photo-grid"></div>
   </section>
 
-  <!-- ── CHAT ── -->
-  <section id="chat" class="section">
-    <div class="section-header">
-      <div class="section-title">ノート検索</div>
-    </div>
-
-    <div id="chat-container" class="chat-container">
-      <div id="chat-messages" class="chat-messages"></div>
-      <div class="chat-input-row">
-        <input id="chat-input" class="form-input" type="text" placeholder="例：生演奏 / 料金 / 試食会 / ドレス">
-        <button id="chat-send" class="btn btn-gold">検索</button>
-      </div>
-    </div>
-  </section>
 
 </main>
 

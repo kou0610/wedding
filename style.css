@@ -575,6 +575,47 @@ body {
   white-space: pre-wrap;
 }
 
+/* ── PHOTOS ── */
+.photo-upload-bar {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 28px;
+  background: var(--bg-card);
+  border: 1px solid var(--gold-line);
+  border-radius: var(--radius);
+  padding: 16px 20px;
+}
+
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.photo-card {
+  background: var(--bg-card);
+  border: 1px solid var(--gold-line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  transition: var(--trans);
+}
+.photo-card:hover { border-color: var(--gold-dim); }
+
+.photo-img { width: 100%; aspect-ratio: 4/3; object-fit: cover; display: block; }
+
+.photo-info { padding: 12px 14px; }
+
+.photo-cat {
+  font-family: 'Cinzel', serif;
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: var(--gold);
+}
+
+.photo-note { font-size: 12px; color: var(--cream-dim); margin-top: 4px; }
+
 /* ── MODAL ── */
 .modal-overlay {
   position: fixed;
@@ -769,6 +810,9 @@ body {
   .timeline-wrap  { padding-left: 68px; }
   .timeline-time  { font-size: 15px; left: -68px; width: 58px; top: 12px; }
   .timeline-dot   { left: -24px; }
+
+  .photo-grid       { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .photo-upload-bar { flex-direction: column; gap: 8px; }
 }
 
 /* ── Small phones ── */
@@ -820,6 +864,8 @@ body {
   #home .hero  { height: 200px; }
   #home .hero-title { font-size: 26px; }
   .home-stats  { grid-template-columns: 1fr 1fr; }
+
+  .photo-grid { grid-template-columns: 1fr; }
 
   .modal { padding: 24px 18px; }
 }

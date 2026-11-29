@@ -568,6 +568,26 @@ function delPhoto(id) {
 
 on('filter-photo-cat', 'change', renderPhotos);
 
+function compressImage(file, maxPx, quality) {
+  return new Promise(resolve => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxPx / Math.max(img.width, img.height));
+        const w = Math.round(img.width * scale);
+        const h = Math.round(img.height * scale);
+        const cv = document.createElement('canvas');
+        cv.width = w; cv.height = h;
+        cv.getContext('2d').drawImage(img, 0, 0, w, h);
+        resolve(cv.toDataURL('image/jpeg', quality));
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 on('photo-upload', 'change', async (e) => {
   const files = Array.from(e.target.files);
   if (!files.length) return;
@@ -575,28 +595,7 @@ on('photo-upload', 'change', async (e) => {
   const note = document.getElementById('photo-note-input')?.value || '';
 
   for (const file of files) {
-    let url = null;
-
-    // Firebase Storage を試みる（失敗したら DataURL にフォールバック）
-    if (_storage) {
-      try {
-        const ref = _storage.ref(`photos/${genId()}_${file.name}`);
-        await ref.put(file);
-        url = await ref.getDownloadURL();
-      } catch (err) {
-        console.warn('Storage upload failed, using DataURL:', err);
-      }
-    }
-
-    // Storage が使えない / 失敗した場合は base64 DataURL を使う
-    if (!url) {
-      url = await new Promise(resolve => {
-        const reader = new FileReader();
-        reader.onload = ev => resolve(ev.target.result);
-        reader.readAsDataURL(file);
-      });
-    }
-
+    const url = await compressImage(file, 1600, 0.85);
     dbSet('photos', genId(), { url, category: cat, note, createdAt: Date.now() });
   }
   e.target.value = '';
